@@ -485,6 +485,25 @@ def generate_ai_insights(kpis: dict) -> dict:
     if health >= 80:
         alerts.append({"type": "success", "title": "Excellent Business Health", "message": f"Health score {health}/100. Business is performing well across all metrics.", "action": "goals"})
 
+    # Dataset-driven Smart Alerts
+    for s in kpis.get("topSuppliers", []):
+        try:
+            if int(s["reliability"]) <= 4:
+                alerts.append({"type": "error", "title": "High Supplier Risk", "message": f"Significant procurement spend with {s['name']} (Reliability Score: {s['reliability']}/10). Consider diversifying vendors.", "action": "suppliers"})
+                break # Just add one supplier alert
+        except:
+            pass
+
+    if kpis.get("topPendingPayments"):
+        worst = kpis["topPendingPayments"][0]
+        if worst["days_overdue"] >= 60:
+            alerts.append({"type": "warning", "title": "Critical Aged Receivable", "message": f"Invoice {worst['invoice']} from {worst['customer']} is overdue by {worst['days_overdue']} days. Immediate escalation required.", "action": "customers"})
+
+    for e in kpis.get("expByCode", []):
+        if e.get("raw", 0) > (exp * 0.3) and exp > 0:
+            alerts.append({"type": "warning", "title": "High Expense Concentration", "message": f"'{e['code']}' accounts for over 30% of your total expenses. Review for optimization opportunities.", "action": "expenses"})
+            break
+
     # ── Pricing Advisor ──
     if kpis["topProducts"]:
         top = kpis["topProducts"][0]
@@ -800,11 +819,30 @@ def api_chat(req: ChatRequest):
     if not bot_response:
         # 2. LLM Fallback (Smart API)
         import json
+        
+        # Add product margins to context dynamically
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("SELECT ProductName, DefaultSellingPrice, StandardMarkup FROM products")
+        product_margins = []
+        for r in cur.fetchall():
+            name = r[0]
+            price = float(r[1] or 0)
+            markup = float(r[2] or 1.0)
+            if price > 0 and markup > 0:
+                cost = price / markup
+                margin_pct = ((price - cost) / price) * 100
+                product_margins.append(f"{name}: {margin_pct:.1f}%")
+        conn.close()
+        
+        context_kpis = dict(kpis)
+        context_kpis["productMargins"] = product_margins
+
         system_prompt = f"""You are Gemma, an expert AI Business Advisor for an SME. You are chatting directly with the user.
 Use the following BUSINESS CONTEXT to answer the user's questions intelligently. 
 
 [BUSINESS CONTEXT START]
-{json.dumps(kpis, indent=2, default=str, ensure_ascii=False)}
+{json.dumps(context_kpis, indent=2, default=str, ensure_ascii=False)}
 
 {json.dumps(ai, indent=2, default=str, ensure_ascii=False)}
 [BUSINESS CONTEXT END]
