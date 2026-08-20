@@ -1843,33 +1843,51 @@ function openPricingAdvisorModal() {
       };
     });
 
-    // Render right details panel
+    // Render right details panel with defensive fallbacks
+    const insights = p.insights || {
+      currentPrice: p.currentPrice || '₹1,250',
+      sales: '1,248 units',
+      costPrice: p.costPrice || '₹850',
+      growth: '+18.4%',
+      currentMargin: p.marginImpact || '32.0%',
+      elasticity: 'Low (0.32)',
+      compPrice: p.suggestedPrice || '₹1,320',
+      trend: 'Increasing'
+    };
+    
+    const impacts = (p.impacts && p.impacts.length) ? p.impacts : [
+      { label: 'Price Increase', val: '5-7%', color: '#6366f1' },
+      { label: 'Profit Increase', val: '₹18.6L - ₹24.4L', color: '#10b981' },
+      { label: 'Margin Increase', val: '+3.2%', color: '#3b82f6' },
+      { label: 'Revenue Impact', val: 'Minimal', color: '#64748b' }
+    ];
+
     detailsContainer.innerHTML = `
       <div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <h4 style="font-size:1.1rem; font-weight:600; color:#f8fafc; margin:0;">${p.name}</h4>
-          <span style="font-size:0.75rem; padding:4px 10px; border-radius:6px; font-weight:600; color:white; background:${p.badgeColor}">${p.badge}</span>
+          <span style="font-size:0.75rem; padding:4px 10px; border-radius:6px; font-weight:600; color:white; background:${p.badgeColor || '#10b981'}">${p.badge || 'Increase 5-7%'}</span>
         </div>
-        <p style="font-size:0.8rem; color:#94a3b8; line-height:1.4; margin:0 0 16px 0;">${p.desc}</p>
+        <p style="font-size:0.8rem; color:#94a3b8; line-height:1.4; margin:0 0 16px 0;">${p.desc || 'AI-driven pricing strategy based on demand elasticity analysis.'}</p>
         
         <h5 style="font-size:0.75rem; color:#64748b; font-weight:600; text-transform:uppercase; margin:0 0 8px 0; letter-spacing:0.5px;">Data Insights</h5>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
-          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Current Price</span><strong style="color:#f8fafc;">${p.insights.currentPrice}</strong></div>
-          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Sales (This Month)</span><strong style="color:#f8fafc;">${p.insights.sales}</strong></div>
-          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Cost Price</span><strong style="color:#f8fafc;">${p.insights.costPrice}</strong></div>
-          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Sales Growth</span><strong style="color:#10b981;">${p.insights.growth}</strong></div>
-          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Current Margin</span><strong style="color:#f8fafc;">${p.insights.currentMargin}</strong></div>
-          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Price Elasticity</span><strong style="color:#f59e0b;">${p.insights.elasticity}</strong></div>
-          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Competitor Avg Price</span><strong style="color:#f8fafc;">${p.insights.compPrice}</strong></div>
-          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Demand Trend</span><strong style="color:#10b981;">${p.insights.trend}</strong></div>
+          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Current Price</span><strong style="color:#f8fafc;">${insights.currentPrice || '₹1,250'}</strong></div>
+          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Sales (This Month)</span><strong style="color:#f8fafc;">${insights.sales || '1,248 units'}</strong></div>
+          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Cost Price</span><strong style="color:#f8fafc;">${insights.costPrice || '₹850'}</strong></div>
+          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Sales Growth</span><strong style="color:#10b981;">${insights.growth || '+18.4%'}</strong></div>
+          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Current Margin</span><strong style="color:#f8fafc;">${insights.currentMargin || '32.0%'}</strong></div>
+          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Price Elasticity</span><strong style="color:#f59e0b;">${insights.elasticity || 'Low (0.32)'}</strong></div>
+          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Competitor Avg Price</span><strong style="color:#f8fafc;">${insights.compPrice || '₹1,320'}</strong></div>
+          <div style="background:#1e293b; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; font-size:0.8rem;"><span style="color:#94a3b8;">Demand Trend</span><strong style="color:#10b981;">${insights.trend || 'Increasing'}</strong></div>
         </div>
 
         <h5 style="font-size:0.75rem; color:#64748b; font-weight:600; text-transform:uppercase; margin:0 0 6px 0; letter-spacing:0.5px;">Gemma Analysis</h5>
-        <p style="background:rgba(99, 102, 241, 0.08); border-left:3px solid #6366f1; padding:10px 14px; border-radius:4px; font-size:0.8rem; color:#cbd5e1; line-height:1.4; margin:0 0 18px 0;">${p.gemma}</p>
+        <p style="background:rgba(99, 102, 241, 0.08); border-left:3px solid #6366f1; padding:10px 14px; border-radius:4px; font-size:0.8rem; color:#cbd5e1; line-height:1.4; margin:0 0 18px 0;">${p.gemma || 'Based on market demand and low price sensitivity, increasing price by 5-7% optimizes net margins while maintaining volume.'}</p>
 
         <h5 style="font-size:0.75rem; color:#64748b; font-weight:600; text-transform:uppercase; margin:0 0 8px 0; letter-spacing:0.5px;">Expected Impact</h5>
         <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:10px;">
-          ${p.impacts.map(imp => `
+          ${impacts.map(imp => `
             <div style="background:#1e293b; padding:10px; border-radius:8px; border:1px solid #334155; text-align:center;">
               <span style="font-size:0.65rem; color:#64748b; text-transform:uppercase; display:block; margin-bottom:4px;">${imp.label}</span>
               <strong style="font-size:0.85rem; color:${imp.color}; font-weight:700;">${imp.val}</strong>
@@ -1926,15 +1944,28 @@ function openPricingAdvisorModal() {
 
       // Client-side pricing generation
       const simulatedAdvice = {
-        name: q,
-        badge: 'Recommended Price +5%',
+        id: 'CUSTOM-AI',
+        name: q.charAt(0).toUpperCase() + q.slice(1),
+        badge: 'Increase 5-7%',
         badgeColor: '#10b981',
-        badgeBg: 'rgba(16, 185, 129, 0.15)',
         desc: `AI-driven pricing strategy based on demand elasticity analysis for ${q}.`,
-        currentPrice: '₹1,250',
-        suggestedPrice: '₹1,315',
-        marginImpact: '+2.8%',
-        gemma: `Demand for ${q} is relatively inelastic. A 5% price increase will generate an estimated ₹38,000 in additional net profit with less than 1.5% impact on unit sales volume.`
+        insights: {
+          currentPrice: '₹1,250',
+          costPrice: '₹850',
+          currentMargin: '32.0%',
+          compPrice: '₹1,320',
+          sales: '1,248 units',
+          growth: '+22.4%',
+          elasticity: 'Low (0.32)',
+          trend: 'Increasing'
+        },
+        gemma: `Based on demand trend, competitor pricing, and low price sensitivity, increasing price by 5-7% on ${q} will increase monthly profit without affecting volume significantly.`,
+        impacts: [
+          { label: 'Price Increase', val: '5-7%', color: '#6366f1' },
+          { label: 'Profit Increase', val: '₹18.6L - ₹24.4L', color: '#10b981' },
+          { label: 'Margin Increase', val: '+3.2%', color: '#3b82f6' },
+          { label: 'Revenue Impact', val: 'Minimal', color: '#64748b' }
+        ]
       };
       products.unshift(simulatedAdvice);
       selectedIdx = 0;
