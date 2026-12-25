@@ -14,6 +14,16 @@ import requests
 DB_PATH = os.path.join(os.path.dirname(__file__), "sme_data.db")
 DATA_DIR = os.path.dirname(__file__)
 
+def nvidia_api_headers():
+    """Return headers for NVIDIA-hosted model calls without embedding credentials."""
+    api_key = os.environ.get("NVIDIA_API_KEY")
+    if not api_key:
+        raise RuntimeError("NVIDIA_API_KEY is not configured")
+    return {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+
 # ─── DATABASE SETUP ───────────────────────────────────────────────────────────
 
 def get_db():
@@ -871,10 +881,7 @@ GUIDELINES:
 
         try:
             url = "https://integrate.api.nvidia.com/v1/chat/completions"
-            headers = {
-                "Authorization": "Bearer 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",
-                "Content-Type": "application/json"
-            }
+            headers = nvidia_api_headers()
             payload = {
                 "model": "meta/llama-3.1-8b-instruct",
                 "messages": [
@@ -993,10 +1000,7 @@ Return ONLY a valid JSON object (no markdown, no other text) with this exact sch
     
     try:
         url = "https://integrate.api.nvidia.com/v1/chat/completions"
-        headers = {
-            "Authorization": "Bearer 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",
-            "Content-Type": "application/json"
-        }
+        headers = nvidia_api_headers()
         payload = {
             "model": "meta/llama-3.1-8b-instruct",
             "messages": [{"role": "user", "content": prompt}],
@@ -1063,10 +1067,7 @@ Analyze this request and return ONLY a valid JSON object with numeric percentage
 IMPORTANT: volumeChg, priceChg, costChg, marketingChg MUST be pure numbers (floats). Return ONLY valid JSON."""
     try:
         url = "https://integrate.api.nvidia.com/v1/chat/completions"
-        headers = {
-            "Authorization": "Bearer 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",
-            "Content-Type": "application/json"
-        }
+        headers = nvidia_api_headers()
         payload = {
             "model": "meta/llama-3.1-8b-instruct",
             "messages": [{"role": "user", "content": prompt}],

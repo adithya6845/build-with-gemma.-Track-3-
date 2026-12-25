@@ -1,164 +1,50 @@
 # AI Growth Advisor — Built with Gemma
 
+AI Growth Advisor is a small-business dashboard backed by a FastAPI service and SQLite. The main dashboard is the root-level static application (`index.html`, `styles.css`, and `app.js`); it is served by the Python API and calls same-origin endpoints for business data. The separate `frontend/` directory is a Next.js starter and is not the dashboard used by the Python service.
 
+## What is in this repository
 
-AI Growth Advisor is a browser-based business operating system for small and medium-sized enterprises. It combines a KPI dashboard with sales, customer collections, supplier and purchase, inventory, expense, cash-flow, reporting, alerts, goals, pricing-advisor, growth-simulator, and AI-advisor views. The root application is built around a FastAPI service, a SQLite database initialized from the repository's CSV datasets, and a static HTML/CSS/JavaScript interface.
+- The dashboard presents business KPIs and views for sales, customers and collections, suppliers, inventory, expenses, forecasts, alerts, goals, and reports.
+- `api.py` computes KPI summaries from SQLite, exposes data and advisor endpoints, and serves the root-level dashboard assets.
+- `sme_data.db` is the database used by the API. If it is missing or smaller than 1 KB at startup, the API initializes it from the CSV files in this repository. The importer loads categories, products, suppliers, customers, employees, sales, invoices, expenses, inventory, pending payments, and purchase orders.
+- `kpis.json` is a static KPI response fallback used by the browser dashboard when the API is unavailable; the client also has an in-memory baseline fallback.
+- `frontend/` is an independently runnable Next.js application whose current page is still the default starter screen.
 
+The repository does not include a Python dependency manifest, lockfile, or automated test suite.
 
+## Run the main dashboard
 
-> This repository appears to be a demo or hackathon-style submission: it presents a feature-rich prototype and includes sample business data, but it does not include a dependency lockfile, automated tests, or a license.
-> 
-
-
-## Features
-
-
-
-- Dashboard KPIs for revenue, profit, receivables, cash, business health, and alerts.
-- 
-- Sales analytics backed by the `sales_raw` dataset.
-- 
-- Customer and collections views, including overdue-invoice information.
-- 
-- Supplier and purchase-order analysis.
-- 
-- Inventory views with stock and reorder information.
-- 
-- Expense and cash-flow views, reports, alerts, and goals.
-- 
-- Pricing-advisor and growth-simulation interactions.
-- 
-- AI-advisor chat and supplier analysis. The UI labels the advisor as Gemma; the backend also contains a configured NVIDIA-hosted LLM fallback and a local context-aware fallback.
-- 
-- Static KPI fallback through `kpis.json` when the FastAPI endpoint is unavailable.
-- 
-
-
-## Technology
-
-
-
-- Python, FastAPI, Uvicorn, Pydantic, Requests, and SQLite for the root backend.
-- 
-- HTML5, CSS3, and vanilla JavaScript for the main dashboard.
-- 
-- Chart.js loaded from a CDN for charts, plus Font Awesome and Google Fonts in the dashboard page.
-- 
-- CSV datasets imported into SQLite at backend startup.
-- 
-- A separate `frontend/` directory containing a Next.js 16.2.10 / React 19.2.4 starter application. Its current `app/page.js` is still the default create-next-app page and is not the root dashboard.
-- 
-
-
-## Requirements
-
-
-
-- Python 3 is required to run the root API. The repository does not provide `requirements.txt`, `pyproject.toml`, or another Python dependency manifest, so dependency installation must be completed separately for the imported packages (`fastapi`, `uvicorn`, `pydantic`, and `requests`).
-- 
-- A modern web browser is required for the dashboard.
-- 
-- Node.js and npm are required only if you work on the separate `frontend/` Next.js project.
-- 
-
-
-## Run the main application
-
-
-
-1. Clone the repository and change into it.
-2. 
-2. Install the Python packages required by `api.py`. No repository-provided install command or dependency file is available.
-3. 
-3. Start the API and static dashboard:
-4. 
-
-
-   ```bash
-   
-   python api.py
-   
-   ```
-   
-
-
-   The file starts Uvicorn on `0.0.0.0:8080`.
-   
-
-
-4. Open `http://localhost:8080/` in a browser. `api.py` serves `index.html` at `/` and exposes API routes under `/api/`.
-5. 
-
-
-On first startup, the API imports the CSV files into `sme_data.db` when the database is absent or very small. The frontend requests `/api/kpis`, uses the checked-in `kpis.json` fallback when needed, and finally has an in-memory baseline fallback.
-
-
-
-## API surface
-
-
-
-The backend includes endpoints for KPIs and summaries, sales, products, customers, suppliers, inventory, expenses, chat, pricing advice, and related dashboard data. The browser client uses same-origin requests, so the root dashboard is intended to be served by the FastAPI process rather than opened as a fully connected file directly from disk.
-
-
-
-## Separate `frontend/` project
-
-
-
-The `frontend/package.json` defines these verified scripts:
-
-
+Use Python 3 and pip. From the repository root, create an environment and install the packages imported by the API:
 
 ```bash
-
-npm run dev
-
-npm run build
-
-npm run start
-
-npm run lint
-
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install fastapi uvicorn requests
+python api.py
 ```
 
+The service starts on port `8080` and serves the dashboard at <http://localhost:8080/>. SQLite is provided by Python's standard library. The checked-in database is used as-is when it is already present and at least 1 KB; CSV import runs only when the database is absent or smaller than that threshold.
 
+## Optional hosted-model configuration
 
-Run those commands from `frontend/`. The checked-in Next.js page is a starter screen and is separate from the root `index.html` dashboard.
+Chat and advisor routes call NVIDIA's hosted `meta/llama-3.1-8b-instruct` endpoint when `NVIDIA_API_KEY` is present in the process environment. Set the variable in the environment used to launch `api.py`; the project does not load a `.env` file. Without it, the routes use their existing rule-based or canned fallback responses. Some short chat questions are answered from computed dashboard metrics without a hosted-model call.
 
+The dashboard branding says “Gemma,” but the hosted model named in the API source is `meta/llama-3.1-8b-instruct`. Requests with a configured key send the user's prompt and business context to NVIDIA's API.
 
+## API overview
 
-## Deployment
+The Python service exposes these routes:
 
+- `GET /api/kpis`, `/api/kpis/summary`, and `/api/kpis/refresh`
+- `GET /api/sales`, `/api/products`, `/api/customers`, `/api/suppliers`, `/api/inventory`, `/api/expenses`, `/api/pending-payments`, `/api/purchase-orders`, and `/api/employees`
+- `POST /api/chat`, `/api/pricing-advisor`, and `/api/growth-advisor`
 
+The root page and its CSS, JavaScript, and static KPI fallback are also served by `api.py`. The dashboard is designed to be opened through this server so its same-origin API requests work.
 
-The repository metadata lists this deployment URL:
+## Optional Next.js starter
 
+See [`frontend/README.md`](frontend/README.md) for commands to run the separate starter application. It is not required to run the main dashboard.
 
+## Development and safety notes
 
-[https://build-with-gemma-track-3.vercel.app]
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+There are no repository-provided automated tests. The API has no user authentication and configures permissive cross-origin access; treat it as a demo, and do not expose it publicly with sensitive business data without adding appropriate protections. The hosted-model endpoints require network access when a key is configured.
